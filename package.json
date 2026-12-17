@@ -1,0 +1,18 @@
+{
+  "name": "neonrush-io",
+  "version": "1.0.0",
+  "description": "NeonRush.io - jeu multijoueur .io futuriste",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "stripe": "^23.3.0"
+  },
+  "devDependencies": {
+    "@stripe/cli": "^1.56.4"
+  }
+}

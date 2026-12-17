@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: neonrush-io
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NEONRUSH_DB_PATH
+        value: /opt/render/project/src/data/neonrush.db

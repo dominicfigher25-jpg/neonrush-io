@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NeonRush.io</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="brand-mini">NEON<span>RUSH</span>.io</div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-label">SCORE</div>
+          <div class="stat-value" id="hudScore">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">ÉNERGIE</div>
+          <div class="stat-value" id="hudEnergy">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">VIE</div>
+          <div class="bar-wrap"><div class="bar-fill hp" id="hudHpBar"></div></div>
+        </div>
+      </div>
+      <div class="stat-card dash-card">
+        <div class="stat-label">DASH</div>
+        <div class="bar-wrap"><div class="bar-fill dash" id="hudDashBar"></div></div>
+        <div class="dash-hint">ESPACE / Bouton</div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="panel leaderboard">
+        <div class="panel-title">CLASSEMENT</div>
+        <ol id="leaderboardList"></ol>
+      </div>
+      <div class="mini-stats" id="miniStats">0 joueurs en ligne</div>
+    </div>
+  </div>
+
+  <div id="menu" class="overlay">
+    <div class="menu-bg-grid"></div>
+    <div class="menu-card">
+      <div class="eyebrow">ARÈNE MULTIJOUEUR NÉON</div>
+      <h1 class="logo">NEON<span>RUSH</span><small>.io</small></h1>
+      <p class="tagline">Collecte l'énergie. Dash. Domine l'arène.</p>
+
+      <div class="account-panel" id="accountPanel">
+        <div class="account-bar">
+          <button type="button" class="account-tab active" id="loginTab">CONNEXION</button>
+          <button type="button" class="account-tab" id="registerTab">INSCRIPTION</button>
+        </div>
+        <div id="authMessage" class="auth-message"></div>
+        <form id="loginForm" class="auth-form">
+          <input id="loginEmail" type="email" placeholder="Email" autocomplete="email" />
+          <input id="loginPassword" type="password" placeholder="Mot de passe" autocomplete="current-password" />
+          <button type="submit" class="auth-submit">SE CONNECTER</button>
+        </form>
+        <form id="registerForm" class="auth-form hidden">
+          <input id="registerPseudo" type="text" maxlength="16" placeholder="Pseudo" autocomplete="nickname" />
+          <input id="registerEmail" type="email" placeholder="Email" autocomplete="email" />
+          <input id="registerPassword" type="password" placeholder="Mot de passe (8+)" autocomplete="new-password" />
+          <button type="submit" class="auth-submit">CRÉER UN COMPTE</button>
+        </form>
+      </div>
+
+      <div class="logged-in-bar hidden" id="loggedInBar">
+        Connecté : <strong id="accountPseudo"></strong>
+        <button type="button" id="logoutBtn">Déconnexion</button>
+      </div>
+
+      <button type="button" id="shopBtn" class="shop-open-btn hidden">BOUTIQUE</button>
+
+      <div class="form-group guest-group" id="guestGroup">
+        <label for="pseudo">TON PSEUDO</label>
+        <input id="pseudo" type="text" maxlength="16" placeholder="Entrez votre pseudo..." autocomplete="off" />
+      </div>
+
+      <div class="color-row">
+        <span class="color-label">COULEUR</span>
+        <div class="color-picks" id="colorPicks">
+          <button class="color-pick selected" data-color="#00e5ff" style="--c:#00e5ff"></button>
+          <button class="color-pick" data-color="#ff2bd6" style="--c:#ff2bd6"></button>
+          <button class="color-pick" data-color="#39ff14" style="--c:#39ff14"></button>
+          <button class="color-pick" data-color="#ffe600" style="--c:#ffe600"></button>
+          <button class="color-pick" data-color="#ff7a00" style="--c:#ff7a00"></button>
+          <button class="color-pick" data-color="#8a7dff" style="--c:#8a7dff"></button>
+        </div>
+      </div>
+
+      <button id="playBtn" class="play-btn">
+        <span class="play-btn-glow"></span>
+        <span class="play-btn-text">JOUER</span>
+      </button>
+
+      <div class="controls-info">
+        <div class="control-item"><kbd>WASD</kbd> / <kbd>Flèches</kbd> <span>Bouger</span></div>
+        <div class="control-item"><kbd>Espace</kbd> <span>Dash</span></div>
+        <div class="control-item"><span class="mobile-only">Joystick + bouton</span><span class="desktop-only">Mobile compatible</span></div>
+      </div>
+    </div>
+    <div class="menu-footer">Temps réel • Bots intégrés • Comptes joueurs</div>
+  </div>
+
+  <div id="deathOverlay" class="overlay hidden death-overlay">
+    <div class="death-card">
+      <div class="death-title">DÉTRUIT</div>
+      <div class="death-sub">Réapparition dans <span id="respawnTimer">2.0</span>s</div>
+      <div class="death-score">Score: <span id="deathScore">0</span></div>
+    </div>
+  </div>
+
+  <div id="shopOverlay" class="overlay hidden shop-overlay">
+    <div class="shop-card">
+      <div class="shop-head">
+        <div>
+          <div class="eyebrow">BOUTIQUE NÉON</div>
+          <h2 class="shop-title">COSMÉTIQUES</h2>
+        </div>
+        <button type="button" id="closeShopBtn" class="shop-close">X</button>
+      </div>
+      <p class="shop-note" id="shopNote">Mode démo : aucun paiement réel.</p>
+      <div id="shopMessage" class="auth-message"></div>
+      <div id="shopItems" class="shop-items"></div>
+    </div>
+  </div>
+
+  <!-- Mobile controls -->
+  <div id="mobileControls" class="mobile-controls hidden">
+    <div id="joystickZone" class="joystick-zone">
+      <div class="joystick-base" id="joystickBase">
+        <div class="joystick-knob" id="joystickKnob"></div>
+      </div>
+    </div>
+    <div class="dash-zone">
+      <button id="dashBtn" class="dash-btn">DASH</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/game.js"></script>
+</body>
+</html>
