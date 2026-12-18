@@ -11,20 +11,42 @@ const stripe = stripeKey ? new Stripe(stripeKey) : null;
 const stripeEnabled = Boolean(stripe);
 
 const ITEMS = [
-  { id: 'color-ice', name: 'Glace Néon', type: 'color', value: '#8ef6ff', price: 2.5, rarity: 'rare' },
-  { id: 'color-plasma', name: 'Plasma Violet', type: 'color', value: '#c04cff', price: 4, rarity: 'epic' },
-  { id: 'color-toxique', name: 'Vert Toxique', type: 'color', value: '#b6ff00', price: 3.5, rarity: 'rare' },
-  { id: 'color-sang', name: 'Rouge Pulse', type: 'color', value: '#ff3355', price: 5, rarity: 'epic' },
-  { id: 'color-blanc', name: 'Blanc Pur', type: 'color', value: '#ffffff', price: 7.5, rarity: 'legendary' }
+  { id: 'color-cyan', name: 'Cyan Pulse', type: 'color', value: '#00e5ff', glow: '#00e5ff', price: 1.99, rarity: 'rare', tagline: 'Le classique néon, ultra clean.' },
+  { id: 'color-magma', name: 'Magma', type: 'color', value: '#ff4d2e', glow: '#ff7a00', price: 2.49, rarity: 'rare', tagline: 'Orange chaud, impossible à rater.' },
+  { id: 'color-lime', name: 'Lime Flash', type: 'color', value: '#a6ff00', glow: '#d8ff4a', price: 2.99, rarity: 'rare', tagline: 'Vert électrique, style arcade.' },
+  { id: 'color-violet', name: 'Violet Plasma', type: 'color', value: '#c04cff', glow: '#ff6dff', price: 3.99, rarity: 'epic', tagline: 'Violet intense avec halo premium.' },
+  { id: 'color-rose', name: 'Rose Ultra', type: 'color', value: '#ff2bd6', glow: '#ff7ae6', price: 3.99, rarity: 'epic', tagline: 'Rose néon, look champion.' },
+  { id: 'color-gold', name: 'Or Royal', type: 'color', value: '#ffd54a', glow: '#fff0a8', price: 4.99, rarity: 'legendary', tagline: 'Doré premium pour les meilleurs.' },
+  { id: 'color-ice', name: 'Blanc Glacial', type: 'color', value: '#f6fbff', glow: '#b8f2ff', price: 5.99, rarity: 'legendary', tagline: 'Blanc pur avec aura glacée.' },
+  { id: 'color-shadow', name: 'Shadow Core', type: 'color', value: '#7d8cff', glow: '#4a5cff', price: 6.99, rarity: 'mythic', tagline: 'Bleu sombre, rare et mystérieux.' }
 ];
 
+const RARITY_META = {
+  rare: { label: 'RARE', rank: 1 },
+  epic: { label: 'ÉPIQUE', rank: 2 },
+  legendary: { label: 'LÉGENDAIRE', rank: 3 },
+  mythic: { label: 'MYTHIQUE', rank: 4 }
+};
+
+const LEGACY_IDS = {
+  'color-plasma': 'color-violet',
+  'color-toxique': 'color-lime',
+  'color-sang': 'color-magma',
+  'color-blanc': 'color-ice'
+};
+
 function getItemById(id) {
-  return ITEMS.find(item => item.id === id) || null;
+  const resolved = LEGACY_IDS[id] || id;
+  return ITEMS.find(item => item.id === resolved) || null;
+}
+
+function resolveItemId(id) {
+  return LEGACY_IDS[id] || id;
 }
 
 function getOwnedItemIds(userId) {
   const rows = db.prepare("SELECT item_id FROM purchases WHERE user_id = ? AND status IN ('demo', 'paid')").all(String(userId));
-  return new Set(rows.map(row => row.item_id));
+  return new Set(rows.map(row => resolveItemId(row.item_id)));
 }
 
 function getEquippedItemForUser(userId) {
@@ -52,8 +74,12 @@ function decorate(item, owned, equippedItemId) {
     name: item.name,
     type: item.type,
     value: item.value,
+    glow: item.glow,
     price: item.price,
+    currency: 'EUR',
     rarity: item.rarity,
+    rarityLabel: (RARITY_META[item.rarity] || RARITY_META.rare).label,
+    tagline: item.tagline,
     owned,
     equipped: equippedItemId === item.id
   };
@@ -71,11 +97,16 @@ router.get('/items', (req, res) => {
   const user = getUserBySession(getSessionToken(req));
   const owned = user ? getOwnedItemIds(user.id) : new Set();
   const equippedItemId = user && user.equipped_item_id ? user.equipped_item_id : null;
+  const items = ITEMS
+    .slice()
+    .sort((a, b) => (RARITY_META[a.rarity].rank - RARITY_META[b.rarity].rank) || (a.price - b.price))
+    .map(item => decorate(item, owned.has(item.id), equippedItemId));
   res.json({
     ok: true,
     mode: stripeEnabled ? 'stripe' : 'demo',
     stripeEnabled,
-    items: ITEMS.map(item => decorate(item, owned.has(item.id), equippedItemId))
+    currency: 'EUR',
+    items
   });
 });
 
@@ -99,7 +130,7 @@ router.post('/checkout', async (req, res) => {
       line_items: [{
         price_data: {
           currency: 'eur',
-          product_data: { name: item.name },
+          product_data: { name: `NeonRush.io - ${item.name}`, description: item.tagline },
           unit_amount: Math.round(item.price * 100)
         },
         quantity: 1

@@ -168,7 +168,7 @@
     shopItems.innerHTML = '';
     for (const item of shopCatalog) {
       const card = document.createElement('div');
-      card.className = 'shop-item' + (item.equipped ? ' equipped' : '');
+      card.className = `shop-item ${item.rarity || 'rare'}${item.equipped ? ' equipped' : ''}`;
 
       const top = document.createElement('div');
       top.className = 'shop-item-top';
@@ -176,6 +176,7 @@
       const swatch = document.createElement('span');
       swatch.className = 'shop-swatch';
       swatch.style.setProperty('--swatch', item.value);
+      swatch.style.setProperty('--glow', item.glow || item.value);
 
       const info = document.createElement('div');
       info.className = 'shop-item-info';
@@ -183,10 +184,16 @@
       name.className = 'shop-name';
       name.textContent = item.name;
       const meta = document.createElement('div');
-      meta.className = 'shop-meta shop-rarity';
-      meta.textContent = item.rarity;
-      info.append(name, meta);
+      meta.className = `shop-meta shop-rarity ${item.rarity || 'rare'}`;
+      meta.textContent = item.rarityLabel || item.rarity || 'RARE';
+      const tagline = document.createElement('div');
+      tagline.className = 'shop-tagline';
+      tagline.textContent = item.tagline || 'Skin néon premium.';
+      info.append(name, meta, tagline);
       top.append(swatch, info);
+
+      const foot = document.createElement('div');
+      foot.className = 'shop-foot';
 
       const price = document.createElement('div');
       price.className = 'shop-price';
@@ -194,11 +201,12 @@
 
       const action = document.createElement('button');
       action.type = 'button';
-      action.className = 'shop-action' + (item.equipped ? ' equipped' : '');
-      action.textContent = item.equipped ? 'DÉSÉQUIPER' : (item.owned ? 'ÉQUIPER' : (stripeEnabled ? 'ACHETER' : 'DÉMO GRATUITE'));
+      action.className = 'shop-action' + (item.equipped ? ' equipped' : (item.owned ? ' owned' : ''));
+      action.textContent = item.equipped ? 'ÉQUIPÉ' : (item.owned ? 'ÉQUIPER' : (stripeEnabled ? 'ACHETER' : 'DÉBLOQUER'));
       action.addEventListener('click', () => shopAction(item));
 
-      card.append(top, price, action);
+      foot.append(price, action);
+      card.append(top, foot);
       shopItems.appendChild(card);
     }
   }
@@ -209,8 +217,8 @@
       shopCatalog = data.items || [];
       stripeEnabled = Boolean(data.stripeEnabled);
       shopNote.textContent = stripeEnabled
-        ? 'Paiement sécurisé par Stripe (mode test).'
-        : 'Mode démo : aucun paiement réel.';
+        ? 'Skins premium • Paiement sécurisé Stripe • Débloqué sur ton compte'
+        : 'Mode démo local : les skins peuvent être débloqués sans paiement.';
       applyEquippedColor();
       if (shopOpen) renderShop();
     } catch (err) {
