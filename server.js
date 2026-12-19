@@ -322,7 +322,7 @@ function leaderboard() {
     .filter(p => p.alive)
     .sort((a, b) => (b.score + b.energy) - (a.score + a.energy))
     .slice(0, 10)
-    .map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, score: p.score, energy: Math.floor(p.energy), color: p.color, isBot: p.isBot }));
+    .map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, score: p.score, energy: Math.floor(p.energy), color: p.color, skinId: p.skinId || null, isBot: p.isBot }));
 }
 
 function snapshotFor(playerId) {
@@ -337,6 +337,7 @@ function snapshotFor(playerId) {
     } : null,
     players: [...players.values()].map(p => ({
       id: p.id, name: p.name, x: p.x, y: p.y, radius: p.radius, color: p.color,
+      skinId: p.skinId || null,
       score: p.score, energy: Math.floor(p.energy), hp: p.hp, alive: p.alive, isBot: p.isBot,
       dashing: p.dashTime > 0
     })),
@@ -368,8 +369,14 @@ io.on('connection', (socket) => {
     p.name = name;
     const equipped = account ? getEquippedItemForUser(account.id) : null;
     const requestedColor = (data && typeof data.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(data.color)) ? data.color : null;
-    p.color = (equipped && equipped.type === 'color') ? equipped.value : (requestedColor || p.color);
-    socket.emit('joined', { ok: true, id: p.id, name: p.name, accountId: p.accountId, color: p.color });
+    if (equipped) {
+      p.color = equipped.value;
+      p.skinId = equipped.id;
+    } else {
+      p.color = requestedColor || p.color;
+      p.skinId = null;
+    }
+    socket.emit('joined', { ok: true, id: p.id, name: p.name, accountId: p.accountId, color: p.color, skinId: p.skinId });
   });
 
   socket.on('input', (data) => {

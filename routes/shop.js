@@ -11,14 +11,14 @@ const stripe = stripeKey ? new Stripe(stripeKey) : null;
 const stripeEnabled = Boolean(stripe);
 
 const ITEMS = [
-  { id: 'color-cyan', name: 'Cyan Pulse', type: 'color', value: '#00e5ff', glow: '#00e5ff', price: 1.99, rarity: 'rare', tagline: 'Le classique néon, ultra clean.' },
-  { id: 'color-magma', name: 'Magma', type: 'color', value: '#ff4d2e', glow: '#ff7a00', price: 2.49, rarity: 'rare', tagline: 'Orange chaud, impossible à rater.' },
-  { id: 'color-lime', name: 'Lime Flash', type: 'color', value: '#a6ff00', glow: '#d8ff4a', price: 2.99, rarity: 'rare', tagline: 'Vert électrique, style arcade.' },
-  { id: 'color-violet', name: 'Violet Plasma', type: 'color', value: '#c04cff', glow: '#ff6dff', price: 3.99, rarity: 'epic', tagline: 'Violet intense avec halo premium.' },
-  { id: 'color-rose', name: 'Rose Ultra', type: 'color', value: '#ff2bd6', glow: '#ff7ae6', price: 3.99, rarity: 'epic', tagline: 'Rose néon, look champion.' },
-  { id: 'color-gold', name: 'Or Royal', type: 'color', value: '#ffd54a', glow: '#fff0a8', price: 4.99, rarity: 'legendary', tagline: 'Doré premium pour les meilleurs.' },
-  { id: 'color-ice', name: 'Blanc Glacial', type: 'color', value: '#f6fbff', glow: '#b8f2ff', price: 5.99, rarity: 'legendary', tagline: 'Blanc pur avec aura glacée.' },
-  { id: 'color-shadow', name: 'Shadow Core', type: 'color', value: '#7d8cff', glow: '#4a5cff', price: 6.99, rarity: 'mythic', tagline: 'Bleu sombre, rare et mystérieux.' }
+  { id: 'skin-cyan-pulse', name: 'Cyan Pulse', type: 'skin', value: '#00e5ff', glow: '#7dffff', price: 1.99, rarity: 'rare', tagline: 'Anneau néon propre et rapide.', fx: { shape: 'ring', trail: 'pulse' } },
+  { id: 'skin-magma-core', name: 'Magma Core', type: 'skin', value: '#ff4d2e', glow: '#ff9a3c', price: 2.99, rarity: 'rare', tagline: 'Cœur en fusion avec traînée chaude.', fx: { shape: 'core', trail: 'fire' } },
+  { id: 'skin-toxic-blade', name: 'Toxic Blade', type: 'skin', value: '#a6ff00', glow: '#d8ff4a', price: 3.49, rarity: 'epic', tagline: 'Pointes toxiques et aura acide.', fx: { shape: 'spikes', trail: 'pulse' } },
+  { id: 'skin-violet-halo', name: 'Violet Halo', type: 'skin', value: '#c04cff', glow: '#ff8cff', price: 4.49, rarity: 'epic', tagline: 'Double halo plasma premium.', fx: { shape: 'halo', trail: 'orbit' } },
+  { id: 'skin-ice-crown', name: 'Ice Crown', type: 'skin', value: '#eefbff', glow: '#9be9ff', price: 5.99, rarity: 'legendary', tagline: 'Couronne glacée, look élite.', fx: { shape: 'crown', trail: 'ice' } },
+  { id: 'skin-gold-king', name: 'Gold King', type: 'skin', value: '#ffd54a', glow: '#fff2a8', price: 6.99, rarity: 'legendary', tagline: 'Or royal avec éclat de champion.', fx: { shape: 'royal', trail: 'spark' } },
+  { id: 'skin-shadow-reaper', name: 'Shadow Reaper', type: 'skin', value: '#7d8cff', glow: '#5b6dff', price: 7.99, rarity: 'mythic', tagline: 'Aura sombre, style légende.', fx: { shape: 'reaper', trail: 'smoke' } },
+  { id: 'skin-rainbow-god', name: 'Rainbow God', type: 'skin', value: '#ffffff', glow: '#ff7ae6', price: 9.99, rarity: 'mythic', tagline: 'Skin ultime arc-en-ciel animé.', fx: { shape: 'rainbow', trail: 'rainbow' } }
 ];
 
 const RARITY_META = {
@@ -29,10 +29,18 @@ const RARITY_META = {
 };
 
 const LEGACY_IDS = {
-  'color-plasma': 'color-violet',
-  'color-toxique': 'color-lime',
-  'color-sang': 'color-magma',
-  'color-blanc': 'color-ice'
+  'color-ice': 'skin-cyan-pulse',
+  'color-cyan': 'skin-cyan-pulse',
+  'color-plasma': 'skin-violet-halo',
+  'color-violet': 'skin-violet-halo',
+  'color-toxique': 'skin-toxic-blade',
+  'color-lime': 'skin-toxic-blade',
+  'color-sang': 'skin-magma-core',
+  'color-magma': 'skin-magma-core',
+  'color-blanc': 'skin-ice-crown',
+  'color-rose': 'skin-violet-halo',
+  'color-gold': 'skin-gold-king',
+  'color-shadow': 'skin-shadow-reaper'
 };
 
 function getItemById(id) {
@@ -80,6 +88,7 @@ function decorate(item, owned, equippedItemId) {
     rarity: item.rarity,
     rarityLabel: (RARITY_META[item.rarity] || RARITY_META.rare).label,
     tagline: item.tagline,
+    fx: item.fx || { shape: 'ring', trail: 'pulse' },
     owned,
     equipped: equippedItemId === item.id
   };

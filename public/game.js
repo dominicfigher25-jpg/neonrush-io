@@ -60,6 +60,29 @@
   let shopOpen = false;
   let stripeEnabled = false;
 
+  const SKIN_FX = {
+    'skin-cyan-pulse': { shape: 'ring', trail: 'pulse' },
+    'skin-magma-core': { shape: 'core', trail: 'fire' },
+    'skin-toxic-blade': { shape: 'spikes', trail: 'pulse' },
+    'skin-violet-halo': { shape: 'halo', trail: 'orbit' },
+    'skin-ice-crown': { shape: 'crown', trail: 'ice' },
+    'skin-gold-king': { shape: 'royal', trail: 'spark' },
+    'skin-shadow-reaper': { shape: 'reaper', trail: 'smoke' },
+    'skin-rainbow-god': { shape: 'rainbow', trail: 'rainbow' }
+  };
+
+  function skinFx(id) {
+    return SKIN_FX[id] || { shape: 'ring', trail: 'pulse' };
+  }
+
+  function skinColor(base, id, time) {
+    if (id === 'skin-rainbow-god') {
+      const hue = (time * 0.12) % 360;
+      return `hsl(${hue}, 100%, 60%)`;
+    }
+    return base || '#00e5ff';
+  }
+
   // camera
   const camera = { x: 0, y: 0, zoom: 1 };
 
@@ -720,28 +743,41 @@
     if (!p.alive) return;
     const pos = worldToScreen(p.x, p.y);
     const r = p.radius * camera.zoom;
-    if (pos.x < -r - 60 || pos.y < -r - 60 || pos.x > window.innerWidth + r + 60 || pos.y > window.innerHeight + r + 60) return;
+    if (pos.x < -r - 70 || pos.y < -r - 70 || pos.x > window.innerWidth + r + 70 || pos.y > window.innerHeight + r + 70) return;
 
     const isMe = p.id === myId;
-    const color = p.color || '#00e5ff';
+    const fx = skinFx(p.skinId);
+    const color = skinColor(p.color || '#00e5ff', p.skinId, time);
+    const glow = p.skinId === 'skin-gold-king' ? '#fff0a8' : color;
 
-    // dash trail / aura
     if (p.dashing) {
       ctx.save();
-      ctx.globalAlpha = 0.25;
+      ctx.globalAlpha = 0.28;
       ctx.fillStyle = color;
-      ctx.shadowColor = color;
+      ctx.shadowColor = glow;
       ctx.shadowBlur = 35;
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, r * 1.8, 0, Math.PI * 2);
+      ctx.arc(pos.x, pos.y, r * 1.9, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    // outer glow ring
+    if (fx.shape === 'halo' || fx.shape === 'rainbow') {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
-    ctx.shadowColor = color;
-    ctx.shadowBlur = isMe ? 30 : 20;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = isMe ? 32 : 22;
     ctx.strokeStyle = color;
     ctx.lineWidth = isMe ? 3 : 2.2;
     ctx.beginPath();
@@ -749,30 +785,80 @@
     ctx.stroke();
     ctx.restore();
 
-    // body
+    if (fx.shape === 'spikes') {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 10;
+      for (let i = 0; i < 10; i++) {
+        const a = (Math.PI * 2 * i) / 10 + time * 0.0015;
+        ctx.beginPath();
+        ctx.moveTo(pos.x + Math.cos(a) * (r + 2), pos.y + Math.sin(a) * (r + 2));
+        ctx.lineTo(pos.x + Math.cos(a) * (r + 10), pos.y + Math.sin(a) * (r + 10));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (fx.shape === 'crown') {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(pos.x - r * 0.7, pos.y - r - 2);
+      ctx.lineTo(pos.x - r * 0.35, pos.y - r - 16);
+      ctx.lineTo(pos.x, pos.y - r - 4);
+      ctx.lineTo(pos.x + r * 0.35, pos.y - r - 18);
+      ctx.lineTo(pos.x + r * 0.7, pos.y - r - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (fx.shape === 'royal') {
+      ctx.save();
+      ctx.strokeStyle = '#fff3a8';
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 13, -Math.PI * 0.85, -Math.PI * 0.15);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     const bodyGrad = ctx.createRadialGradient(pos.x - r * 0.3, pos.y - r * 0.3, r * 0.2, pos.x, pos.y, r);
     bodyGrad.addColorStop(0, '#ffffff');
     bodyGrad.addColorStop(0.25, color);
-    bodyGrad.addColorStop(1, 'rgba(10,10,20,0.9)');
+    bodyGrad.addColorStop(1, 'rgba(10,10,20,0.92)');
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // inner core
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillStyle = fx.shape === 'reaper' ? 'rgba(140,150,255,0.28)' : 'rgba(255,255,255,0.35)';
     ctx.beginPath();
     ctx.arc(pos.x - r * 0.25, pos.y - r * 0.25, r * 0.35, 0, Math.PI * 2);
     ctx.fill();
 
-    // energy ring segments
+    if (fx.shape === 'core') {
+      ctx.save();
+      ctx.strokeStyle = '#ffd2a1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     const energyRatio = clamp((p.energy || 0) / 120, 0, 1);
     if (energyRatio > 0.01) {
       ctx.save();
       ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.7;
-      ctx.lineWidth = 2;
-      ctx.shadowColor = color;
+      ctx.globalAlpha = 0.75;
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = glow;
       ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, r + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * energyRatio);
@@ -780,11 +866,10 @@
       ctx.restore();
     }
 
-    // hp bar
     const barW = Math.max(36, r * 2);
     const barH = 5;
     const bx = pos.x - barW / 2;
-    const by = pos.y - r - 16;
+    const by = pos.y - r - 18;
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     roundRect(ctx, bx, by, barW, barH, 3); ctx.fill();
     const hpRatio = clamp((p.hp || 0) / 100, 0, 1);
@@ -795,7 +880,6 @@
     roundRect(ctx, bx, by, barW * hpRatio, barH, 3); ctx.fill();
     ctx.shadowBlur = 0;
 
-    // name
     ctx.font = `${isMe ? '700' : '600'} ${Math.max(11, 13 * camera.zoom + 4)}px Rajdhani, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
@@ -804,7 +888,6 @@
     ctx.fillStyle = isMe ? '#ffffff' : '#dcecff';
     ctx.fillText(p.name, pos.x, by - 4);
 
-    // bot tag
     if (p.isBot) {
       ctx.font = `600 ${Math.max(9, 10 * camera.zoom + 2)}px Orbitron, sans-serif`;
       ctx.fillStyle = 'rgba(255,230,0,0.8)';
@@ -812,17 +895,16 @@
       ctx.fillText('BOT', pos.x, pos.y + r + 10);
     }
 
-    // me indicator
     if (isMe) {
       const t = time * 0.004;
       const yOff = Math.sin(t) * 4;
-      ctx.fillStyle = '#00e5ff';
-      ctx.shadowColor = '#00e5ff';
+      ctx.fillStyle = color;
+      ctx.shadowColor = glow;
       ctx.shadowBlur = 10;
       ctx.beginPath();
-      ctx.moveTo(pos.x, pos.y - r - 28 + yOff);
-      ctx.lineTo(pos.x - 6, pos.y - r - 38 + yOff);
-      ctx.lineTo(pos.x + 6, pos.y - r - 38 + yOff);
+      ctx.moveTo(pos.x, pos.y - r - 30 + yOff);
+      ctx.lineTo(pos.x - 6, pos.y - r - 40 + yOff);
+      ctx.lineTo(pos.x + 6, pos.y - r - 40 + yOff);
       ctx.closePath();
       ctx.fill();
       ctx.shadowBlur = 0;
