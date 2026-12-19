@@ -453,6 +453,14 @@ html, body {
   box-shadow: 0 0 0 2px rgba(255,255,255,0.08), 0 0 24px var(--glow), 0 0 44px color-mix(in srgb, var(--glow) 45%, transparent);
   flex-shrink: 0;
 }
+.shop-preview {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.08), rgba(0,0,0,0.25));
+  border: 1px solid rgba(255,255,255,0.08);
+  flex-shrink: 0;
+}
 .shop-item-info { flex: 1; text-align: left; min-width: 0; }
 .shop-name { font-weight: 800; font-size: 18px; color: #fff; line-height: 1.1; }
 .shop-meta { font-size: 11px; color: var(--muted); margin-top: 6px; }

@@ -83,6 +83,114 @@
     return base || '#00e5ff';
   }
 
+  function drawSkinPreview(canvasEl, item) {
+    const c = canvasEl.getContext('2d');
+    const w = canvasEl.width;
+    const h = canvasEl.height;
+    const cx = w / 2;
+    const cy = h / 2 + 4;
+    const r = 20;
+    const fx = item.fx || skinFx(item.id);
+    const color = item.id === 'skin-rainbow-god' ? '#ff5eea' : (item.value || '#00e5ff');
+    const glow = item.glow || color;
+    c.clearRect(0, 0, w, h);
+
+    const bg = c.createRadialGradient(cx, cy, 4, cx, cy, 46);
+    bg.addColorStop(0, 'rgba(255,255,255,0.08)');
+    bg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+
+    c.save();
+    c.shadowColor = glow;
+    c.shadowBlur = 18;
+    c.strokeStyle = color;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(cx, cy, r + 4, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+
+    if (fx.shape === 'halo' || fx.shape === 'rainbow') {
+      c.save();
+      c.strokeStyle = color;
+      c.globalAlpha = 0.7;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(cx, cy, r + 12, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
+    if (fx.shape === 'spikes') {
+      c.save();
+      c.strokeStyle = color;
+      c.lineWidth = 2;
+      for (let i = 0; i < 10; i++) {
+        const a = (Math.PI * 2 * i) / 10;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * (r + 3), cy + Math.sin(a) * (r + 3));
+        c.lineTo(cx + Math.cos(a) * (r + 11), cy + Math.sin(a) * (r + 11));
+        c.stroke();
+      }
+      c.restore();
+    }
+    if (fx.shape === 'crown') {
+      c.save();
+      c.fillStyle = color;
+      c.shadowColor = glow;
+      c.shadowBlur = 10;
+      c.beginPath();
+      c.moveTo(cx - 14, cy - r - 2);
+      c.lineTo(cx - 7, cy - r - 16);
+      c.lineTo(cx, cy - r - 5);
+      c.lineTo(cx + 7, cy - r - 18);
+      c.lineTo(cx + 14, cy - r - 2);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+    if (fx.shape === 'royal') {
+      c.save();
+      c.strokeStyle = '#fff3a8';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(cx, cy, r + 14, -Math.PI * 0.85, -Math.PI * 0.15);
+      c.stroke();
+      c.restore();
+    }
+
+    const body = c.createRadialGradient(cx - 7, cy - 7, 4, cx, cy, r);
+    body.addColorStop(0, '#ffffff');
+    body.addColorStop(0.25, color);
+    body.addColorStop(1, '#0b1020');
+    c.fillStyle = body;
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = fx.shape === 'reaper' ? 'rgba(140,150,255,0.3)' : 'rgba(255,255,255,0.35)';
+    c.beginPath();
+    c.arc(cx - 6, cy - 6, r * 0.35, 0, Math.PI * 2);
+    c.fill();
+
+    if (fx.shape === 'core') {
+      c.strokeStyle = '#ffd2a1';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
+      c.stroke();
+    }
+    if (fx.shape === 'rainbow') {
+      const g = c.createLinearGradient(cx - r, cy, cx + r, cy);
+      ['#ff4d6d','#ffd54a','#7dff6b','#4dd9ff','#c77dff'].forEach((col, i) => g.addColorStop(i / 4, col));
+      c.strokeStyle = g;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(cx, cy, r + 8, 0, Math.PI * 2);
+      c.stroke();
+    }
+  }
+
   // camera
   const camera = { x: 0, y: 0, zoom: 1 };
 
@@ -196,10 +304,11 @@
       const top = document.createElement('div');
       top.className = 'shop-item-top';
 
-      const swatch = document.createElement('span');
-      swatch.className = 'shop-swatch';
-      swatch.style.setProperty('--swatch', item.value);
-      swatch.style.setProperty('--glow', item.glow || item.value);
+      const preview = document.createElement('canvas');
+      preview.className = 'shop-preview';
+      preview.width = 96;
+      preview.height = 96;
+      drawSkinPreview(preview, item);
 
       const info = document.createElement('div');
       info.className = 'shop-item-info';
@@ -213,7 +322,7 @@
       tagline.className = 'shop-tagline';
       tagline.textContent = item.tagline || 'Skin néon premium.';
       info.append(name, meta, tagline);
-      top.append(swatch, info);
+      top.append(preview, info);
 
       const foot = document.createElement('div');
       foot.className = 'shop-foot';
