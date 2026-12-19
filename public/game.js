@@ -9,6 +9,7 @@
   const pseudoInput = document.getElementById('pseudo');
   const hud = document.getElementById('hud');
   const hudScore = document.getElementById('hudScore');
+  const hudBest = document.getElementById('hudBest');
   const hudEnergy = document.getElementById('hudEnergy');
   const hudHpBar = document.getElementById('hudHpBar');
   const hudDashBar = document.getElementById('hudDashBar');
@@ -59,6 +60,9 @@
   let shopCatalog = [];
   let shopOpen = false;
   let stripeEnabled = false;
+  let bestScore = Number(localStorage.getItem('neonrush_best') || 0) || 0;
+  let boostFlash = 0;
+  let pingMs = 0;
 
   const SKIN_FX = {
     'skin-cyan-pulse': { shape: 'ring', trail: 'pulse' },
@@ -618,9 +622,18 @@
     leaderboard = state.leaderboard || [];
     me = state.you || null;
     if (state.stats) {
-      miniStats.textContent = `${state.stats.players} joueur(s) en ligne • ${state.stats.bots} bots`;
+      miniStats.dataset.base = `${state.stats.players} joueur(s) en ligne • ${state.stats.bots} bots`;
+      miniStats.textContent = miniStats.dataset.base;
     }
     renderHUD();
+  });
+
+  setInterval(() => {
+    if (!joined) return;
+    socket.emit('pingCheck', Date.now());
+  }, 2000);
+  socket.on('pongCheck', (t) => {
+    pingMs = Math.max(0, Date.now() - Number(t || 0));
   });
 
   function sendInput() {
@@ -645,11 +658,18 @@
   // ---------- HUD ----------
   function renderHUD() {
     if (!me) return;
+    if (me.score > bestScore) {
+      bestScore = me.score;
+      try { localStorage.setItem('neonrush_best', String(bestScore)); } catch (_) {}
+    }
     hudScore.textContent = String(me.score);
+    hudBest.textContent = String(bestScore);
     hudEnergy.textContent = String(me.energy);
     hudHpBar.style.width = `${clamp(me.hp, 0, 100)}%`;
     const dashReady = me.dashCooldown <= 0 ? 1 : 1 - (me.dashCooldown / 2.2);
     hudDashBar.style.width = `${clamp(dashReady, 0, 1) * 100}%`;
+    const baseStats = miniStats.dataset.base || miniStats.textContent || '';
+    miniStats.textContent = pingMs ? `${baseStats} • ${pingMs}ms` : baseStats;
 
     leaderboardList.innerHTML = '';
     leaderboard.forEach(entry => {

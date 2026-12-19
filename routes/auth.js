@@ -51,12 +51,17 @@ function validatePassword(password) {
   return typeof password === 'string' && password.length >= 8 && password.length <= 128;
 }
 
-router.get('/me', (req, res) => {
-  const user = getUserBySession(getSessionToken(req));
-  res.json({ ok: true, user: publicUser(user) });
+router.get('/me', async (req, res) => {
+  try {
+    const user = await getUserBySession(getSessionToken(req));
+    res.json({ ok: true, user: publicUser(user) });
+  } catch (err) {
+    console.error('Me error:', err);
+    res.status(500).json({ ok: false, error: 'Erreur serveur.' });
+  }
 });
 
-router.post('/register', (req, res) => {
+router.post('/register', async (req, res) => {
   const pseudo = typeof req.body.pseudo === 'string' ? req.body.pseudo.trim().slice(0, 16) : '';
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = typeof req.body.password === 'string' ? req.body.password : '';
@@ -64,11 +69,11 @@ router.post('/register', (req, res) => {
   if (!validatePseudo(pseudo)) return res.status(400).json({ ok: false, error: 'Pseudo invalide (2 à 16 caractères).' });
   if (!validateEmail(email)) return res.status(400).json({ ok: false, error: 'Email invalide.' });
   if (!validatePassword(password)) return res.status(400).json({ ok: false, error: 'Mot de passe invalide (8 caractères minimum).' });
-  if (getUserByEmail(email)) return res.status(409).json({ ok: false, error: 'Cet email est déjà utilisé.' });
 
   try {
-    const user = createUser({ pseudo, email, password });
-    const token = createSession(user.id);
+    if (await getUserByEmail(email)) return res.status(409).json({ ok: false, error: 'Cet email est déjà utilisé.' });
+    const user = await createUser({ pseudo, email, password });
+    const token = await createSession(user.id);
     setSessionCookie(res, token);
     res.json({ ok: true, user: publicUser(user) });
   } catch (err) {
@@ -80,7 +85,7 @@ router.post('/register', (req, res) => {
   }
 });
 
-router.post('/login', (req, res) => {
+router.post('/login', async (req, res) => {
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = typeof req.body.password === 'string' ? req.body.password : '';
 
@@ -88,18 +93,26 @@ router.post('/login', (req, res) => {
     return res.status(400).json({ ok: false, error: 'Email ou mot de passe invalide.' });
   }
 
-  const user = getUserByEmail(email);
-  if (!user || !verifyPassword(password, user.password_hash)) {
-    return res.status(401).json({ ok: false, error: 'Email ou mot de passe incorrect.' });
+  try {
+    const user = await getUserByEmail(email);
+    if (!user || !verifyPassword(password, user.password_hash)) {
+      return res.status(401).json({ ok: false, error: 'Email ou mot de passe incorrect.' });
+    }
+    const token = await createSession(user.id);
+    setSessionCookie(res, token);
+    res.json({ ok: true, user: publicUser(user) });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ ok: false, error: 'Erreur serveur.' });
   }
-
-  const token = createSession(user.id);
-  setSessionCookie(res, token);
-  res.json({ ok: true, user: publicUser(user) });
 });
 
-router.post('/logout', (req, res) => {
-  deleteSession(getSessionToken(req));
+router.post('/logout', async (req, res) => {
+  try {
+    await deleteSession(getSessionToken(req));
+  } catch (err) {
+    console.error('Logout error:', err);
+  }
   clearSessionCookie(res);
   res.json({ ok: true });
 });

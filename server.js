@@ -6,7 +6,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const { router: authRouter, getSessionToken } = require('./routes/auth');
 const { router: shopRouter, getEquippedItemForUser, handleStripeWebhook } = require('./routes/shop');
-const { getUserBySession } = require('./routes/db');
+const { getUserBySession, ready: dbReady } = require('./routes/db');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -347,12 +347,18 @@ function snapshotFor(playerId) {
   };
 }
 
-io.on('connection', (socket) => {
+io.on('connection', async (socket) => {
   socketsById.set(socket.id, socket);
-  const sessionToken = getSessionToken({ headers: socket.handshake.headers });
-  const account = getUserBySession(sessionToken);
+  let account = null;
+  try {
+    const sessionToken = getSessionToken({ headers: socket.handshake.headers });
+    account = await getUserBySession(sessionToken);
+  } catch (err) {
+    console.error('Socket auth error:', err);
+  }
   const player = makePlayer({ id: socket.id, name: account ? account.pseudo : 'Pilot', isBot: false });
   player.accountId = account ? account.id : null;
+  player.account = account || null;
   players.set(socket.id, player);
 
   socket.emit('init', {
@@ -361,22 +367,27 @@ io.on('connection', (socket) => {
     account: account ? { id: account.id, pseudo: account.pseudo, equippedItemId: account.equipped_item_id || null } : null
   });
 
-  socket.on('join', (data) => {
+  socket.on('join', async (data) => {
     const p = players.get(socket.id);
     if (!p) return;
-    const requestedName = (data && typeof data.name === 'string' ? data.name : '').trim().slice(0, 16);
-    const name = p.accountId && account ? account.pseudo : (requestedName || 'Pilot');
-    p.name = name;
-    const equipped = account ? getEquippedItemForUser(account.id) : null;
-    const requestedColor = (data && typeof data.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(data.color)) ? data.color : null;
-    if (equipped) {
-      p.color = equipped.value;
-      p.skinId = equipped.id;
-    } else {
-      p.color = requestedColor || p.color;
-      p.skinId = null;
+    try {
+      const requestedName = (data && typeof data.name === 'string' ? data.name : '').trim().slice(0, 16);
+      const name = p.accountId && p.account ? p.account.pseudo : (requestedName || 'Pilot');
+      p.name = name;
+      const equipped = p.accountId ? await getEquippedItemForUser(p.accountId) : null;
+      const requestedColor = (data && typeof data.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(data.color)) ? data.color : null;
+      if (equipped) {
+        p.color = equipped.value;
+        p.skinId = equipped.id;
+      } else {
+        p.color = requestedColor || p.color;
+        p.skinId = null;
+      }
+      socket.emit('joined', { ok: true, id: p.id, name: p.name, accountId: p.accountId, color: p.color, skinId: p.skinId });
+    } catch (err) {
+      console.error('Join error:', err);
+      socket.emit('joined', { ok: false, error: 'Erreur serveur.' });
     }
-    socket.emit('joined', { ok: true, id: p.id, name: p.name, accountId: p.accountId, color: p.color, skinId: p.skinId });
   });
 
   socket.on('input', (data) => {
@@ -387,6 +398,10 @@ io.on('connection', (socket) => {
     p.input.left = !!data.left;
     p.input.right = !!data.right;
     if (data.dash) p.input.dash = true; // latched until consumed
+  });
+
+  socket.on('pingCheck', (t) => {
+    socket.emit('pongCheck', t);
   });
 
   socket.on('pingCheck', (t) => socket.emit('pongCheck', t));
@@ -419,6 +434,11 @@ setInterval(() => {
   }
 }, 1000 / TICK_RATE);
 
-server.listen(PORT, () => {
-  console.log(`NeonRush.io running on http://localhost:${PORT}`);
+dbReady().then(() => {
+  server.listen(PORT, () => {
+    console.log(`NeonRush.io running on http://localhost:${PORT}`);
+  });
+}).catch((err) => {
+  console.error('DB init error:', err);
+  process.exit(1);
 });
